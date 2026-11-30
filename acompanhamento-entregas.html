@@ -145,6 +145,7 @@
     @media(max-width:640px){.appbar{padding:10px 14px}.content{padding:16px}.pick-grid,.pick-grid.two{grid-template-columns:1fr}.metric-header{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi-strip{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.month-box{margin-left:0}.who{justify-content:flex-start}}
     .pick-grid.prod-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
     @media(max-width:640px){.pick-grid.prod-grid{gap:10px}.prod-grid .pick-card.prod{flex-direction:column;text-align:center;gap:10px;padding:16px 8px}.prod-grid .prod-ico{width:52px;height:52px}.prod-grid .prod-ico svg{width:30px;height:30px}.prod-grid .pick-card.prod .tx{align-items:center}.prod-grid .pick-card.prod .tx b{font-size:14px}}
+    .appbar .brand img,.appbar .CFT span,#whoName,#whoPill{display:none!important}
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
     /* Impressão: A4 retrato, igual à tela, sem botões */
@@ -1164,11 +1165,13 @@
     }
     function goPick(uf){
       currentView = "dash";
+      if(!uf && CATALOG.length === 1) uf = CATALOG[0].uf; // só um estado: vai direto para os produtos
       if(!uf) renderStateGrid();
       showOnly("pickView");
       document.getElementById("pickState").hidden = !!uf;
       document.getElementById("pickProduct").hidden = !uf;
-      document.getElementById("backBtn").hidden = !uf;
+      const bb = document.getElementById("backBtn");
+      bb.textContent = "← Voltar para os estados"; bb.dataset.alvo = "uf"; bb.hidden = !uf || CATALOG.length <= 1;
       document.getElementById("crumbs").innerHTML = "";
       if(!uf){
         document.getElementById("pageTitle").textContent = "Dashboard";
@@ -1196,7 +1199,7 @@
     function openDashboard(uf, prod){
       if(sel.uf !== uf || sel.prod !== prod){ sel.view = null; sel.month = null; }
       sel.uf = uf; sel.prod = prod; saveSel();
-      currentView = "dash"; showOnly("dashboardView"); document.getElementById("backBtn").hidden = false; setDashboard();
+      currentView = "dash"; showOnly("dashboardView"); const bb = document.getElementById("backBtn"); bb.textContent = "← Voltar para os produtos"; bb.dataset.alvo = "prod"; bb.hidden = false; setDashboard();
     }
     function renderStateGrid(){
       document.getElementById("stateGrid").innerHTML = CATALOG.map(e => {
@@ -1649,7 +1652,7 @@
     document.getElementById("shareImage").addEventListener("click", shareReportImage);
     document.getElementById("copyImage").addEventListener("click", copyReportImage);
     document.getElementById("printBtn").addEventListener("click", ()=>window.print());
-    document.getElementById("backBtn").addEventListener("click", () => { goPick(); window.scrollTo(0, 0); });
+    document.getElementById("backBtn").addEventListener("click", e => { if(e.currentTarget.dataset.alvo === "prod") goPick(sel.uf); else goPick(); window.scrollTo(0, 0); });
     window.addEventListener("beforeprint", ()=>{ if(dailyChart) dailyChart.resize(); if(accChart) accChart.resize(); });
     ["renovaLogoAsset","fsLogoAsset","brasbioLogoAsset"].forEach(id => { const img = document.getElementById(id); if(img) img.addEventListener("load", ()=>{ if(currentView === "dash" && currentCalc && !document.getElementById("dashboardView").hidden) drawReportCanvas(currentCalc); }); });
     document.getElementById("reloadBtn").addEventListener("click", async () => { const b = document.getElementById("reloadBtn"); b.disabled = true; await loadStore(); await loadGoogle(true); b.disabled = false; renderNotice(); show(currentView); toast(loadError ? "Não foi possível atualizar agora." : "Dados atualizados.", !!loadError); });
