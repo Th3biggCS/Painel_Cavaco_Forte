@@ -511,7 +511,6 @@
       const prod = getProd(uf, p); if(!prod) return [];
       const out = [];
       const fs = prod.clientes.filter(c => c.fs);
-      if(fs.length > 1) out.push({ key:"fs", label:"FS LRV E SRS", chip:"FS LRV + SRS (juntas)", ids:fs.map(c => sid(uf,p,c.id)), fs:true, joint:true });
       prod.clientes.forEach(c => out.push({ key:c.id, label:c.nome, chip:c.nome, ids:[sid(uf,p,c.id)], fs:!!c.fs, logo:c.logo || '' }));
       return out;
     }
