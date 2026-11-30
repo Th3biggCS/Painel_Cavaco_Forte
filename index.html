@@ -365,6 +365,18 @@
         if(r.ok){ versoes[painel] = r.versao; return { ok:true }; }
         if(r.erro === "versao_antiga"){ versoes[painel] = r.versao || 0; return { ok:false, erro:"versao_antiga", data:r.data }; }
         return { ok:false, erro:r.erro || "erro", msg:r.msg };
+      },
+      // guarda os arquivos Excel enviados pelo painel na pasta do Drive (substitui o de mesmo nome)
+      enviarArquivos: async files => {
+        let ok = 0; const falhas = [];
+        for(const f of files){
+          try{
+            const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1] || ""); fr.onerror = rej; fr.readAsDataURL(f); });
+            const r = await api("salvarArquivo", { painel, nome:f.name, conteudo:b64 });
+            if(r.ok) ok++; else falhas.push(f.name);
+          }catch(e){ falhas.push(f.name); }
+        }
+        return { ok, falhas };
       }
     };
     window.RENOVA_SOP = ponte; window.CAVACO_SOP = ponte;
