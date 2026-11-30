@@ -143,6 +143,8 @@
     @media(max-width:1150px){.metric-header{grid-template-columns:repeat(4,minmax(0,1fr))}.metric-title{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line);padding-bottom:10px}.share-layout{grid-template-columns:1fr}.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:900px){nav.tabs{flex-basis:100%;order:3}.nav-sep{display:none}.who{margin-left:auto}.pick-grid,.pick-grid.two{grid-template-columns:1fr 1fr}.config-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
     @media(max-width:640px){.appbar{padding:10px 14px}.content{padding:16px}.pick-grid,.pick-grid.two{grid-template-columns:1fr}.metric-header{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi-strip{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.month-box{margin-left:0}.who{justify-content:flex-start}}
+    .pick-grid.prod-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+    @media(max-width:640px){.pick-grid.prod-grid{gap:10px}.prod-grid .pick-card.prod{flex-direction:column;text-align:center;gap:10px;padding:16px 8px}.prod-grid .prod-ico{width:52px;height:52px}.prod-grid .prod-ico svg{width:30px;height:30px}.prod-grid .pick-card.prod .tx{align-items:center}.prod-grid .pick-card.prod .tx b{font-size:14px}}
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
     /* Impressão: A4 retrato, igual à tela, sem botões */
@@ -235,7 +237,7 @@
       </div>
       <div id="pickProduct" hidden>
         <div class="pick-head"><h3 id="prodHead">Escolha o produto</h3><p id="prodSub"></p></div>
-        <div class="pick-grid two" id="prodGrid"></div>
+        <div class="pick-grid prod-grid" id="prodGrid"></div>
       </div>
     </section>
 
@@ -1182,11 +1184,11 @@
       const grid = document.getElementById("prodGrid");
       grid.innerHTML = e.produtos.map(p => {
         const ico = ICONS[p.id] || ICONS.cav;
-        const ds = p.off ? "Ainda sem entregas. Este botão será ativado quando a operação começar." : p.clientes.map(c => c.nome).join(" · ");
+        const ds = p.off ? "Ainda sem entregas. Este botão será ativado quando a operação começar." : "";
         return `<button type="button" class="pick-card prod${p.off ? " off" : ""}" data-prod="${p.id}" ${p.off ? 'aria-disabled="true" tabindex="-1"' : ""}>
           ${p.off ? '<span class="soon">Em breve</span>' : ""}
           <span class="prod-ico">${ico}</span>
-          <span class="tx"><b>${escapeHtml(p.nome)}</b><span class="ds">${escapeHtml(ds)}</span></span>
+          <span class="tx"><b>${escapeHtml(p.nome)}</b>${ds ? `<span class="ds">${escapeHtml(ds)}</span>` : ""}</span>
         </button>`;
       }).join("");
       grid.querySelectorAll(".pick-card:not(.off)").forEach(b => b.addEventListener("click", () => { openDashboard(uf, b.dataset.prod); }));
