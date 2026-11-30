@@ -549,7 +549,7 @@
         }); });
         Object.entries(s.imp || {}).forEach(([k, b]) => { if(!b || typeof b !== "object") return; const d = {};
           Object.entries(b.d || {}).forEach(([id, days]) => { if(!SERIES[id] || !days) return; Object.entries(days).forEach(([dt, x]) => { if(/^\d{4}-\d{2}-\d{2}$/.test(dt) && x) (d[id] ||= {})[dt] = { v:Number(x.v)||0, c:Number(x.c)||0 }; }); });
-          out.imp[k] = { nome:String(b.nome||k), cidade:String(b.cidade||""), arquivo:String(b.arquivo||""), em:String(b.em||""), d };
+          out.imp[k] = { nome:String(b.nome||k), cidade:String(b.cidade||""), arquivo:String(b.arquivo||""), em:String(b.em||""), ts:String(b.ts||""), d };
         });
         Object.entries(s.metas || {}).forEach(([id, m]) => { if(!SERIES[id] || !m) return; Object.entries(m).forEach(([mk, v]) => { const n = Number(v)||0; if(n > 0 && /^\d{4}-\d{2}$/.test(mk)) (out.metas[id] ||= {})[mk] = n; }); });
       }
@@ -1606,7 +1606,7 @@
           const toque = new Set();
           Object.entries(st.imp[key]?.d || {}).forEach(([id, days]) => Object.keys(days).forEach(d => toque.add(id + "|" + d)));
           Object.entries(b.d).forEach(([id, days]) => Object.keys(days).forEach(d => toque.add(id + "|" + d)));
-          st.imp[key] = { nome:b.nome, cidade:b.cidade || "", arquivo:b.arquivo, em, d:b.d };
+          st.imp[key] = { nome:b.nome, cidade:b.cidade || "", arquivo:b.arquivo, em, ts:agora.toISOString(), d:b.d };
           toque.forEach(k => {
             const [id, d] = k.split("|"); let v = 0, c = 0;
             Object.values(st.imp).forEach(x => { const y = x.d?.[id]?.[d]; if(y){ v += y.v; c += y.c; } });
@@ -1623,6 +1623,14 @@
         (repetidas.length ? `<br>Arquivo repetido (usei o último): ${repetidas.map(escapeHtml).join(", ")}` : "") +
         (falhas.length ? `<br><span style="color:var(--red)">Não reconhecidos: ${falhas.map(escapeHtml).join(", ")}</span>` : "");
       document.getElementById("lancFile").value = ""; renderSettings(); renderNotice();
+      // guarda também os arquivos na pasta do Drive, para valer sempre a última versão enviada
+      if(BR && BR.enviarArquivos){
+        const aviso = document.createElement("div"); aviso.textContent = "Guardando os arquivos na pasta do Drive…"; box.appendChild(aviso);
+        try{
+          const r = await BR.enviarArquivos(files);
+          aviso.innerHTML = r.falhas.length ? `<span style="color:var(--red)">Não consegui guardar no Drive: ${r.falhas.map(escapeHtml).join(", ")}</span>` : `${r.ok} arquivo(s) guardado(s) na pasta do Drive.`;
+        }catch(e){ aviso.innerHTML = `<span style="color:var(--red)">Não consegui guardar os arquivos no Drive agora.</span>`; }
+      }
     }
     function renderBasesImp(){
       const box = document.getElementById("basesImp"); if(!box || !store) return;
