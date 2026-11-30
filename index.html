@@ -101,6 +101,27 @@
   .modal{position:fixed;inset:0;background:rgba(18,24,21,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
   .modal .login-card{max-width:400px;text-align:left}
   .modal h1{font-size:21px;margin-bottom:18px;text-align:center}
+  .help-card{max-width:560px!important;text-align:left;padding:26px 24px 24px!important;max-height:calc(100vh - 36px);overflow-y:auto}
+  .help-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+  .help-head h1{margin:0!important;text-align:left!important;font-size:24px!important}
+  .help-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .help-x{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid var(--green);background:#fff;color:var(--green-dark);font-size:22px;line-height:1;cursor:pointer}
+  .help-box{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px;background:#fff}
+  .help-box h3{margin:0 0 8px;font-size:13.5px;letter-spacing:1.2px;color:var(--green);text-transform:uppercase}
+  .help-box p{margin:0;font-size:15px;line-height:1.55;color:var(--text)}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .keys div{background:#f2f4f3;border-radius:12px;padding:10px 12px}
+  .keys small{display:block;font-size:11.5px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+  .keys kbd{display:inline-block;font:700 13.5px system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#fff;border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;padding:4px 8px;margin:2px 0}
+  .keys i{font-style:normal;color:var(--muted);margin:0 3px}
+  .help-contact{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:16px;padding:16px 18px;color:#fff;background:linear-gradient(120deg,var(--green-dark) 0%,var(--green) 60%,var(--green2) 100%)}
+  .help-contact .av{flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:800;font-size:18px}
+  .help-contact .who{flex:1;min-width:160px;line-height:1.35}
+  .help-contact .who b{display:block;font-size:16.5px}
+  .help-contact .who span{display:block;font-size:13px;opacity:.9}
+  .help-contact .who strong{display:block;margin-top:6px;font-size:14.5px}
+  .help-contact a{flex:none;background:#fff;color:var(--green-dark);font-weight:800;text-decoration:none;border-radius:999px;padding:11px 18px;font-size:14.5px}
+  @media (max-width:520px){.keys{grid-template-columns:1fr}.help-contact a{width:100%;text-align:center}}
   .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#121815;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw}
   .toast.err{background:var(--red)}
   .loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:40;color:var(--muted);font-size:15px}
@@ -173,6 +194,33 @@
   </main>
 </div>
 
+<!-- ================= AJUDA ================= -->
+<div class="modal" id="helpModal" hidden>
+  <div class="login-card help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="help-head">
+      <div><h1 id="helpTitle">Ajuda</h1><p>Dicas rápidas para usar o painel de Acompanhamento de Entregas</p></div>
+      <button class="help-x" id="helpClose" type="button" aria-label="Fechar">×</button>
+    </div>
+    <div class="help-box">
+      <h3>Atualizar os dados</h3>
+      <p>Clique em <b>↻ Atualizar</b> para trazer os números mais recentes. As bases das fazendas e operações são atualizadas todos os dias até as <b>10h30</b>; o aviso no topo do painel mostra quando foi a última atualização.</p>
+    </div>
+    <div class="help-box">
+      <h3>Atalhos do teclado</h3>
+      <p>Se a página mostrar uma versão antiga, recarregue limpando a memória do navegador:</p>
+      <div class="keys">
+        <div><small>WINDOWS</small><kbd>Ctrl</kbd><i>+</i><kbd>Shift</kbd><i>+</i><kbd>R</kbd></div>
+        <div><small>MAC</small><kbd>⌘ Cmd</kbd><i>+</i><kbd>Shift</kbd><i>+</i><kbd>R</kbd></div>
+      </div>
+    </div>
+    <div class="help-contact">
+      <div class="av">GV</div>
+      <div class="who"><b>Guttemberg Rodrigo Vieira</b><span>Coordenador de Logística</span><strong>Dúvidas? WhatsApp</strong><span>(65) 9 9982-5190</span></div>
+      <a href="https://wa.me/5565999825190" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+    </div>
+  </div>
+</div>
+
 <!-- ================= TROCAR SENHA ================= -->
 <div class="modal" id="pwdModal" hidden>
   <form class="login-card" id="pwdForm">
@@ -203,6 +251,7 @@
       icon:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/>' }
   ];
   const ICON_HOME = '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>';
+  const ICON_HELP = '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.6h.01"/>';
   const ICON_USERS = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14a6.5 6.5 0 0 1 3 6"/>';
 
   let token = "", user = null, atual = "home";
@@ -274,6 +323,7 @@
     let h = botao("home", ICON_HOME, "INÍCIO", "", "mhome") + "<hr>";
     PAINEIS.forEach(p => {
       if(p.arquivo && user.paineis.includes(p.id)) h += botao(p.id, p.icon, p.titulo, p.sub);
+      if(p.id === "entregas") h += botao("ajuda", ICON_HELP, "AJUDA", "Dicas e contato");
       else if(!p.arquivo && user.isMaster) h += botao(p.id, p.icon, p.titulo + '<span class="tag">EM BREVE</span>', p.sub, "soon");
     });
     if(user.isMaster) h += "<hr>" + botao("usuarios", ICON_USERS, "USUÁRIOS", "Acessos e permissões");
@@ -281,6 +331,7 @@
   }
   $("menu").addEventListener("click", ev => {
     const b = ev.target.closest("[data-go]"); if(!b || b.classList.contains("soon")) return;
+    if(b.dataset.go === "ajuda"){ $("helpModal").hidden = false; fecharMenu(); return; }
     abrir(b.dataset.go);
   });
 
@@ -328,6 +379,9 @@
   /* ---------- TROCAR SENHA ---------- */
   $("pwdBtn").addEventListener("click", () => { $("pwdForm").reset(); $("pwMsg").textContent = ""; $("pwdModal").hidden = false; $("pwOld").focus(); });
   $("pwCancel").addEventListener("click", () => { $("pwdModal").hidden = true; });
+  $("helpClose").addEventListener("click", () => { $("helpModal").hidden = true; });
+  $("helpModal").addEventListener("click", ev => { if(ev.target === $("helpModal")) $("helpModal").hidden = true; });
+  document.addEventListener("keydown", ev => { if(ev.key === "Escape") $("helpModal").hidden = true; });
   $("pwdForm").addEventListener("submit", async ev => {
     ev.preventDefault();
     if($("pwNew").value !== $("pwNew2").value){ $("pwMsg").textContent = "A confirmação não confere com a nova senha."; return; }
