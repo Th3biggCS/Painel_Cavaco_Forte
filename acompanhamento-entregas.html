@@ -346,21 +346,21 @@
     <!-- Configurações -->
     <section id="configView" class="config-panel" hidden>
       <div class="config-card">
+        <h4>Atualização diária · bases das fazendas e operações</h4>
+        <p>Todo dia, até as <b>10h30</b>, selecione <b>todos os arquivos Excel padrão</b> de uma vez (Faz. Cascavel, Girassol, Lacan, N. Sra. Aparecida, Operação Dari…) e clique em atualizar. Cada base substitui só os dados dela. Entram as cargas com STATUS <b>Finalizado</b>, somadas por <b>CLIENTE</b> e <b>PRODUTO</b> na <b>DATA NF</b> (ou na DT. ENTREGA, quando existir), com o volume de <b>VOL. ENTREGUE (m³)</b>. Clientes e produtos novos entram no painel sozinhos.</p>
+        <div class="config-actions">
+          <input id="lancFile" class="file-input" type="file" accept=".xlsx,.xls,.csv" multiple style="flex:1;min-width:220px">
+          <button id="lancBtn" type="button">Atualizar painel com as bases</button>
+        </div>
+        <div id="lancResult" class="hint" style="margin-top:10px;font-size:12.5px"></div>
+        <div id="basesImp" style="margin-top:12px"></div>
+      </div>
+      <div class="config-card">
         <h4>Metas do mês</h4>
         <p>Escolha o mês e informe a meta de cada cliente.</p>
         <div class="config-actions" style="margin-bottom:12px"><label style="display:flex;align-items:center;gap:8px">Mês/Ano <input type="month" id="metaMonth" style="width:auto"></label></div>
         <div class="table-wrap"><table class="meta-table"><thead><tr><th>Estado</th><th>Produto</th><th>Cliente</th><th class="n">Meta (m³)</th></tr></thead><tbody id="metaBody"></tbody></table></div>
         <div class="config-actions" style="margin-top:12px"><button id="saveMetasBtn" type="button">Salvar metas do mês</button></div>
-      </div>
-      <div class="config-card">
-        <h4>Planilha de lançamento diário (NF / cargas)</h4>
-        <p>Importe a base de cada fazenda (ex.: <b>BASE FAZ. NOSSA SENHORA APARECIDA</b>). Entram só as cargas com STATUS <b>Finalizado</b>, somadas por <b>CLIENTE</b> e <b>PRODUTO</b> na <b>DT. ENTREGA</b> (ou na <b>DATA NF</b>, quando a base não tem data de entrega): o volume vem de <b>VOL. ENTREGUE (m³)</b> e cada linha conta como uma carga. Os dias importados substituem volume e cargas já lançados; as observações são mantidas.</p>
-        <div class="config-actions">
-          <input id="lancFile" class="file-input" type="file" accept=".xlsx,.xls,.csv" style="flex:1;min-width:220px">
-          <button id="lancBtn" type="button">Importar planilha de lançamentos</button>
-        </div>
-        <div id="lancResult" class="hint" style="margin-top:10px;font-size:12.5px"></div>
-        <div id="basesImp" style="margin-top:12px"></div>
       </div>
       <div class="config-card">
         <h4>Bases em Excel · uma por produto</h4>
@@ -478,12 +478,8 @@
     };
     const FS_LRV = {id:"fslrv", nome:"FS LRV", fs:true}, FS_SRS = {id:"fssrs", nome:"FS SRS", fs:true};
     // Catálogo da Cavaco Forte (provisório: será ajustado com os estados, produtos e clientes reais)
-    // Clientes cadastrados conforme as bases de fazenda (origem) importadas
-    const CATALOG = [
-      {uf:"mt", nome:"Mato Grosso", sigla:"MT", produtos:[
-        {id:"cav", nome:"Cavaco de Eucalipto", clientes:[{id:"fssrs", nome:"FS SRS", logo:"fsLogoAsset"}]}
-      ]}
-    ];
+    // Catálogo montado automaticamente a partir das bases importadas (produto e cliente de cada carga)
+    const CATALOG = [ {uf:"mt", nome:"Mato Grosso", sigla:"MT", produtos:[]} ];
     const sid = (uf, p, c) => `${uf}-${p}-${c}`;
     const getUF = uf => CATALOG.find(e => e.uf === uf);
     const getProd = (uf, p) => getUF(uf)?.produtos.find(x => x.id === p);
@@ -493,6 +489,23 @@
     const ORIGENS = {};
     const origemDe = (unit, key) => (ORIGENS[unit] || {})[key] || null;
     const SERIES = Object.fromEntries(ALL_SERIES.map(s => [s.id, s]));
+    const nomeLimpo = x => String(x ?? "").replace(/\s+/g, " ").trim().toUpperCase();
+    const slugId = x => String(x ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "x";
+    function registrarSerie(prodNome, cliNome){
+      const e = CATALOG[0], pn = nomeLimpo(prodNome) || "SEM PRODUTO", cn = nomeLimpo(cliNome) || "SEM CLIENTE";
+      const pid = slugId(pn), cid = slugId(cn), id = sid(e.uf, pid, cid);
+      let p = e.produtos.find(x => x.id === pid);
+      if(!p){ p = { id:pid, nome:pn, clientes:[] }; e.produtos.push(p); e.produtos.sort((a, b) => a.nome.localeCompare(b.nome)); }
+      let c = p.clientes.find(x => x.id === cid);
+      if(!c){ c = { id:cid, nome:cn, logo:/^FS\b/.test(cn) ? "fsLogoAsset" : "", fs:/^FS (LRV|SRS)$/.test(cn) }; p.clientes.push(c); p.clientes.sort((a, b) => a.nome.localeCompare(b.nome)); }
+      if(!SERIES[id]){
+        const se = { id, uf:e.uf, estado:e.nome, sigla:e.sigla, prod:pid, produto:p.nome, cli:cid, cliente:c.nome, fs:c.fs };
+        ALL_SERIES.push(se); SERIES[id] = se;
+        if(typeof BASES !== "undefined"){ const b = BASES[pid] || (BASES[pid] = { nome:p.nome, arquivo:pid, estados:e.sigla, cols:[] }); b.cols.push([cid, id]); }
+      }
+      return id;
+    }
+    function registrarCatalogo(cat){ Object.values(cat || {}).forEach(x => { if(x && x.c) registrarSerie(x.p, x.c); }); }
     // Visões de um produto: as FS juntas (quando houver as duas) e cada cliente separado
     function viewsFor(uf, p){
       const prod = getProd(uf, p); if(!prod) return [];
@@ -520,10 +533,13 @@
     function daysInMonthForKey(key){ const [y,m] = key.split("-").map(Number); return new Date(y, m, 0).getDate(); }
     function numOrNull(v){ if(v === null || v === undefined || v === "") return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
 
-    function emptyStore(){ return { schema:"cavacoforte-entregas-v1", series:{}, metas:{}, pac:"", imp:{} }; }
+    function emptyStore(){ return { schema:"cavacoforte-entregas-v1", series:{}, metas:{}, pac:"", imp:{}, cat:{}, upd:null }; }
     function shapeStore(s){
       const out = emptyStore();
       if(s && typeof s === "object"){
+        registrarCatalogo(s.cat);
+        Object.entries(s.cat || {}).forEach(([id, x]) => { if(SERIES[id] && x) out.cat[id] = { p:String(x.p || ""), c:String(x.c || "") }; });
+        if(s.upd && typeof s.upd === "object") out.upd = { em:String(s.upd.em || ""), por:String(s.upd.por || ""), arquivos:Number(s.upd.arquivos) || 0, bases:Array.isArray(s.upd.bases) ? s.upd.bases.map(String) : [] };
         out.pac = String(s.pac || "");
         Object.entries(s.series || {}).forEach(([id, months]) => { if(!SERIES[id] || !months) return; Object.entries(months).forEach(([mk, days]) => {
           if(!/^\d{4}-\d{2}$/.test(mk) || !days) return;
@@ -1141,6 +1157,7 @@
     }
     function goPick(uf){
       currentView = "dash";
+      if(!uf) renderStateGrid();
       showOnly("pickView");
       document.getElementById("pickState").hidden = !!uf;
       document.getElementById("pickProduct").hidden = !uf;
@@ -1177,7 +1194,8 @@
     function renderStateGrid(){
       document.getElementById("stateGrid").innerHTML = CATALOG.map(e => {
         const prods = e.produtos.filter(p => !p.off).map(p => p.nome).join(" · ");
-        const clientes = [...new Set(e.produtos.flatMap(p => p.clientes.map(c => c.nome)))].join(", ");
+        const lc = [...new Set(e.produtos.flatMap(p => p.clientes.map(c => c.nome)))];
+        const clientes = !lc.length ? "Envie as bases do dia em Configurações" : lc.length > 4 ? lc.length + " clientes" : lc.join(", ");
         return `<button type="button" class="pick-card" data-uf="${e.uf}" aria-label="${e.nome}">
           <span class="flag">${FLAGS[e.uf]}</span>
           <span class="nm"><b>${e.nome}</b><span class="uf">${e.sigla}</span></span>
@@ -1334,7 +1352,10 @@
     const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     function colLabel(id){ return SERIES[id].cliente; }
     function showBaseCols(){
-      const b = BASES[document.getElementById("baseSel").value];
+      const sel_ = document.getElementById("baseSel");
+      if(sel_.options.length !== Object.keys(BASES).length) sel_.innerHTML = Object.entries(BASES).map(([k, b]) => `<option value="${k}">${escapeHtml(b.nome)}</option>`).join("");
+      const b = BASES[sel_.value];
+      if(!b){ document.getElementById("baseCols").innerHTML = "Nenhuma base cadastrada ainda."; return; }
       document.getElementById("baseCols").innerHTML = "Colunas: " + b.cols.map(([k, id]) => `<b>${k}</b> = ${escapeHtml(colLabel(id))}`).join(" · ");
     }
     function exportBase(){
@@ -1523,63 +1544,75 @@
       const hi = aoa.findIndex(r => r.some(c => gNorm(c) === "DATA NF") && r.some(c => gNorm(c) === "STATUS"));
       if(hi < 0) return null;
       const H = aoa[hi].map(gNorm), f = p => H.findIndex(p);
-      const iD0 = f(h => h === "DT ENTREGA"), iD = iD0 >= 0 ? iD0 : f(h => h === "DATA NF"), iO = f(h => h === "ORIGEM"), iCd = f(h => h === "CDD OPE"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE"), iP = f(h => h === "PRODUTO");
+      const iD0 = f(h => h === "DT ENTREGA"), iD = iD0 >= 0 ? iD0 : f(h => h === "DATA NF"), iCd = f(h => h === "CDD OPE"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE"), iP = f(h => h === "PRODUTO");
       if(iD < 0 || iV < 0 || iS < 0 || iC < 0) return null;
-      const pNorm = x => (" " + gNorm(x) + " ").replace(/ (DE|DA|DO|DAS|DOS) /g, " ").trim();
-      const out = {}, cid = {}, semCad = {}; let fin = 0, outros = 0, semData = 0;
+      const d_ = {}, cat = {}, cids = new Set(); let fin = 0, outros = 0, semData = 0, vol = 0;
       aoa.slice(hi+1).forEach(r => {
         if(!r || r.every(x => String(x ?? "").trim() === "")) return;
-        if(gNorm(r[iS]) !== "FINALIZADO"){ outros++; return; }
+        const st = gNorm(r[iS]);
+        if(st !== "FINALIZADO"){ if(String(r[iC] ?? "").trim() || excelDate(r[iD])) outros++; return; }
         const d = excelDate(r[iD]); const v = typeof r[iV] === "number" ? r[iV] : gNum(r[iV]);
-        if(!d || v == null){ semData++; return; }
-        const cli = gNorm(r[iC]), prod = iP >= 0 ? gNorm(r[iP]) : "";
-        const s = ALL_SERIES.find(x => gNorm(x.cliente) === cli && (!prod || pNorm(x.produto) === pNorm(prod))) || ALL_SERIES.find(x => gNorm(x.cliente) === cli);
-        if(!s){ const k = `${r[iC] || "(sem cliente)"} · ${r[iP] || "-"}`; semCad[k] = (semCad[k] || 0) + 1; return; }
-        const o = iO >= 0 && String(r[iO] || "").trim() ? String(r[iO]).trim() : "";
-        if(iCd >= 0 && !cid[o] && String(r[iCd] || "").trim()) cid[o] = String(r[iCd]).trim().toUpperCase();
-        const ob = (out[o] ||= {}); const x = ((ob[s.id] ||= {})[d] ||= { v:0, c:0 }); x.v += v; x.c++; fin++;
+        if(!d || v == null || !String(r[iC] ?? "").trim()){ semData++; return; }
+        const id = registrarSerie(iP >= 0 ? r[iP] : "", r[iC]);
+        cat[id] = { p:SERIES[id].produto, c:SERIES[id].cliente };
+        if(iCd >= 0 && String(r[iCd] ?? "").trim()) cids.add(nomeLimpo(r[iCd]));
+        const x = ((d_[id] ||= {})[d] ||= { v:0, c:0 }); x.v += v; x.c++; fin++; vol += v;
       });
-      Object.values(out).forEach(ob => Object.values(ob).forEach(o => Object.values(o).forEach(x => x.v = Math.round(x.v*100)/100)));
-      return { out, cid, fin, outros, semData, semCad, porData: iD0 >= 0 ? "DT. ENTREGA" : "DATA NF" };
+      Object.values(d_).forEach(o => Object.values(o).forEach(x => x.v = Math.round(x.v*1000)/1000));
+      return { d:d_, cat, cidade: cids.size === 1 ? [...cids][0] : "", fin, outros, semData, vol, porData: iD0 >= 0 ? "DT. ENTREGA" : "DATA NF" };
     }
-    function importLancamentos(){
+    function lerArquivo(file){ return new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsArrayBuffer(file); }); }
+    async function importLancamentos(){
       if(typeof XLSX === "undefined"){ toast("Biblioteca Excel não carregou. Verifique a internet e tente novamente.", true); return; }
-      const file = document.getElementById("lancFile").files[0];
-      if(!file){ toast("Escolha o arquivo da planilha de lançamentos.", true); return; }
-      const reader = new FileReader();
-      reader.onload = async () => {
+      const files = [...document.getElementById("lancFile").files];
+      if(!files.length){ toast("Escolha os arquivos das bases (pode selecionar vários de uma vez).", true); return; }
+      const box = document.getElementById("lancResult"), btn = document.getElementById("lancBtn");
+      btn.disabled = true; box.textContent = "Lendo " + files.length + " arquivo(s)…";
+      const bases = {}, falhas = [], repetidas = [];
+      for(const file of files){
         try{
-          const wb = XLSX.read(reader.result, { type:"array" });
-          let res = null;
-          for(const n of wb.SheetNames){ res = parseLancamentos(XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:"", raw:true })); if(res) break; }
-          if(!res){ toast("Não encontrei o cabeçalho da planilha (DATA NF, CLIENTE, VOL. ENTREGUE, DT. ENTREGA, STATUS).", true); return; }
-          const box = document.getElementById("lancResult");
-          const sc = Object.entries(res.semCad);
-          if(!res.fin){ box.innerHTML = `Nenhuma carga finalizada reconhecida.${sc.length ? ` Clientes fora do cadastro: ${sc.map(([k,n]) => `<b>${escapeHtml(k)}</b> (${n})`).join(", ")}.` : ""}`; return; }
-          const hoje = new Date(), em = `${hoje.getFullYear()}-${pad2(hoje.getMonth()+1)}-${pad2(hoje.getDate())}`;
-          const ok = await mutate(st => {
-            st.imp ||= {};
-            Object.entries(res.out).forEach(([orig, ob]) => {
-              const nome = orig || file.name.replace(/\.[^.]+$/, ""), key = gNorm(nome);
-              const toque = new Set();
-              Object.entries(st.imp[key]?.d || {}).forEach(([id, days]) => Object.keys(days).forEach(d => toque.add(id + "|" + d)));
-              Object.entries(ob).forEach(([id, days]) => Object.keys(days).forEach(d => toque.add(id + "|" + d)));
-              st.imp[key] = { nome, cidade:(() => { const a = st.imp[key]?.cidade || "", n = res.cid[orig] || ""; return a && (!n || gNorm(a).startsWith(gNorm(n))) ? a : (n || a); })(), arquivo:file.name, em, d:ob };
-              toque.forEach(k => {
-                const [id, d] = k.split("|"); let v = 0, c = 0;
-                Object.values(st.imp).forEach(b => { const x = b.d?.[id]?.[d]; if(x){ v += x.v; c += x.c; } });
-                const old = st.series[id]?.[d.slice(0,7)]?.[d];
-                setDay(st, id, d, Math.round(v*100)/100, c || null, (old && old.o) || "");
-              });
-            });
-          }, `${res.fin} carga(s) finalizada(s) importada(s).`);
-          if(ok){
-            box.innerHTML = `<b>${res.fin}</b> carga(s) finalizada(s) importada(s), pela ${res.porData}` + (res.outros ? ` · ${res.outros} linha(s) com outro status (ex.: Pendente) ignorada(s)` : "") + (res.semData ? ` · ${res.semData} finalizada(s) sem data de entrega ou volume` : "") + (sc.length ? `<br>Clientes/produtos fora do cadastro (não importados): ${sc.map(([k,n]) => `<b>${escapeHtml(k)}</b> (${n})`).join(", ")}` : "");
-            document.getElementById("lancFile").value = ""; renderSettings();
+          const wb = XLSX.read(await lerArquivo(file), { type:"array" });
+          let achou = false;
+          for(const n of wb.SheetNames){
+            const res = parseLancamentos(XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:"", raw:true }));
+            if(!res) continue;
+            achou = true;
+            const nome = nomeLimpo(n) || nomeLimpo(file.name.replace(/\.[^.]+$/, "")), key = gNorm(nome);
+            if(bases[key]) repetidas.push(nome + " (" + file.name + ")");
+            bases[key] = Object.assign(res, { nome, arquivo:file.name });
           }
-        }catch(err){ console.error(err); toast("Não consegui ler esse arquivo.", true); }
-      };
-      reader.readAsArrayBuffer(file);
+          if(!achou) falhas.push(file.name);
+        }catch(err){ console.error(err); falhas.push(file.name); }
+      }
+      btn.disabled = false;
+      const lista = Object.values(bases);
+      if(!lista.length){ box.innerHTML = "Nenhuma base reconhecida. Confira se os arquivos estão no modelo padrão (DATA NF, CLIENTE, VOL. ENTREGUE, STATUS)."; return; }
+      const agora = new Date(), em = `${agora.getFullYear()}-${pad2(agora.getMonth()+1)}-${pad2(agora.getDate())}`;
+      const total = lista.reduce((a, b) => a + b.fin, 0);
+      const ok = await mutate(st => {
+        st.imp ||= {}; st.cat ||= {};
+        Object.entries(bases).forEach(([key, b]) => {
+          Object.assign(st.cat, b.cat);
+          const toque = new Set();
+          Object.entries(st.imp[key]?.d || {}).forEach(([id, days]) => Object.keys(days).forEach(d => toque.add(id + "|" + d)));
+          Object.entries(b.d).forEach(([id, days]) => Object.keys(days).forEach(d => toque.add(id + "|" + d)));
+          st.imp[key] = { nome:b.nome, cidade:b.cidade || "", arquivo:b.arquivo, em, d:b.d };
+          toque.forEach(k => {
+            const [id, d] = k.split("|"); let v = 0, c = 0;
+            Object.values(st.imp).forEach(x => { const y = x.d?.[id]?.[d]; if(y){ v += y.v; c += y.c; } });
+            const old = st.series[id]?.[d.slice(0,7)]?.[d];
+            setDay(st, id, d, Math.round(v*1000)/1000, c || null, (old && old.o) || "");
+          });
+        });
+        st.upd = { em:agora.toISOString(), por:BR ? (BR.user || "") : "", arquivos:files.length, bases:lista.map(b => b.nome) };
+      }, `${lista.length} base(s) atualizada(s): ${total} carga(s) finalizada(s).`);
+      if(!ok) return;
+      const fmt = n => n.toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
+      box.innerHTML = `<b>${lista.length} base(s) atualizada(s)</b> · ${total} carga(s) finalizada(s) · ${fmt(lista.reduce((a, b) => a + b.vol, 0))} m³<br>` +
+        lista.map(b => `${escapeHtml(b.nome)}: ${b.fin} carga(s), ${fmt(b.vol)} m³` + (b.outros ? ` · ${b.outros} pendente(s) ignorada(s)` : "") + (b.semData ? ` · ${b.semData} finalizada(s) sem data, cliente ou volume` : "")).join("<br>") +
+        (repetidas.length ? `<br>Arquivo repetido (usei o último): ${repetidas.map(escapeHtml).join(", ")}` : "") +
+        (falhas.length ? `<br><span style="color:var(--red)">Não reconhecidos: ${falhas.map(escapeHtml).join(", ")}</span>` : "");
+      document.getElementById("lancFile").value = ""; renderSettings(); renderNotice();
     }
     function renderBasesImp(){
       const box = document.getElementById("basesImp"); if(!box || !store) return;
@@ -1590,7 +1623,7 @@
         Object.values(b.d || {}).forEach(days => Object.entries(days).forEach(([d, x]) => { v += x.v; c += x.c; if(!ini || d < ini) ini = d; if(!fim || d > fim) fim = d; }));
         return `<tr><td><b>${escapeHtml(b.nome)}</b>${b.cidade ? `<br><span style="font-size:11px;opacity:.75">${escapeHtml(b.cidade)}</span>` : ""}</td><td style="text-align:right">${c}</td><td style="text-align:right">${fmt(v)} m³</td><td>${br(ini)} a ${br(fim)}</td><td>${br(b.em)}</td></tr>`;
       });
-      box.innerHTML = linhas.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left"><th>FAZENDA (ORIGEM)</th><th style="text-align:right">CARGAS</th><th style="text-align:right">VOLUME</th><th>PERÍODO</th><th>IMPORTADA EM</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div><div class="hint" style="font-size:12px;margin-top:6px">Reimportar a mesma fazenda substitui só os dados dela; as outras bases continuam somadas.</div>` : "";
+      box.innerHTML = linhas.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="text-align:left"><th>BASE (FAZENDA / OPERAÇÃO)</th><th style="text-align:right">CARGAS</th><th style="text-align:right">VOLUME</th><th>PERÍODO</th><th>IMPORTADA EM</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div><div class="hint" style="font-size:12px;margin-top:6px">Reenviar uma base substitui só os dados dela; as outras continuam somadas.</div>` : "";
     }
     document.getElementById("lancBtn").addEventListener("click", importLancamentos);
     document.getElementById("exportBtn").addEventListener("click", exportBase);
@@ -1621,7 +1654,16 @@
         fora_do_portal: ["warn", "Abra este painel pelo portal Cavaco Forte, entrando com o seu usuário."],
         sem_chave: ["bad", "Seu acesso a este painel não está completo. Peça ao administrador para salvar de novo o seu usuário."]
       }[loadError] || (loadError ? ["bad", "Não foi possível ler a base online agora. Use “↻ Atualizar” em instantes."] : null);
-      box.innerHTML = msg ? `<div class="notice ${msg[0]}">${msg[1]}</div>` : (!BR && !PORTAL_ONLY ? `<div class="notice info">Modo local de teste: os dados ficam só neste navegador.</div>` : "");
+      let upd = "";
+      if(!msg && store){
+        const u = store.upd, agora = new Date(), hojeK = `${agora.getFullYear()}-${pad2(agora.getMonth()+1)}-${pad2(agora.getDate())}`;
+        const quando = u && u.em ? new Date(u.em) : null;
+        const qK = quando ? `${quando.getFullYear()}-${pad2(quando.getMonth()+1)}-${pad2(quando.getDate())}` : "";
+        const txt = quando ? `Bases atualizadas em ${pad2(quando.getDate())}/${pad2(quando.getMonth()+1)}/${quando.getFullYear()} às ${pad2(quando.getHours())}h${pad2(quando.getMinutes())}${u.por ? " por " + escapeHtml(u.por) : ""}${u.bases && u.bases.length ? " · " + u.bases.length + " base(s)" : ""}.` : "Nenhuma base enviada ainda.";
+        const atrasado = qK !== hojeK && (agora.getHours() > 10 || (agora.getHours() === 10 && agora.getMinutes() >= 30));
+        upd = `<div class="notice ${atrasado ? "warn" : "info"}">${txt}${atrasado ? " <b>As bases de hoje ainda não foram enviadas (prazo 10h30).</b>" : ""}</div>`;
+      }
+      box.innerHTML = msg ? `<div class="notice ${msg[0]}">${msg[1]}</div>` : (!BR && !PORTAL_ONLY ? `<div class="notice info">Modo local de teste: os dados ficam só neste navegador.</div>` : "") + upd;
     }
 
     (async () => {
