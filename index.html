@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0F4F0C">
+<title>Cavaco Forte · Painéis de acompanhamento</title>
+<link rel="icon" type="image/png" href="icone-cavaco-forte.png">
+<link rel="apple-touch-icon" href="icone-cavaco-forte.png">
+<script src="config.js"></script>
+<style>
+  :root{
+    --bg:#f2f4f3; --panel:#ffffff; --card:#fcfcfa; --text:#121815; --muted:#5c665f; --line:#e3e2da;
+    --green:#1D7E12; --green-dark:#0F4F0C; --green2:#4CBF1E; --red:#c0392b; --amber:#c98a12;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit}
+  [hidden]{display:none!important}
+
+  /* ---------- LOGIN ---------- */
+  #login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px))}
+  .login-card{width:100%;max-width:440px;background:var(--card);border-radius:20px;border-top:6px solid var(--green);box-shadow:0 18px 50px rgba(15,79,12,.10),0 2px 8px rgba(0,0,0,.04);padding:34px 30px 38px;text-align:center}
+  .login-card .ico{width:74px;height:74px;display:block;margin:0 auto 14px}
+  .login-card h1{margin:0;color:var(--green-dark);font-size:26px;letter-spacing:-.3px}
+  .login-card p.sub{margin:10px 0 24px;color:var(--muted);font-size:15px;line-height:1.5}
+  .fld{text-align:left;margin-bottom:16px}
+  .fld label{display:block;font-size:12.5px;font-weight:700;letter-spacing:1.2px;color:#5f6460;margin-bottom:8px}
+  .fld input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 14px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .fld input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(29,126,18,.14)}
+  .chk{display:flex;align-items:center;gap:10px;text-align:left;color:var(--muted);font-size:15px;margin:4px 0 20px;cursor:pointer}
+  .chk input{width:18px;height:18px;accent-color:var(--green)}
+  .btn-main{width:100%;height:50px;border:0;border-radius:999px;color:#fff;font-weight:700;font-size:17px;cursor:pointer;background:linear-gradient(90deg,var(--green-dark) 0%,var(--green) 55%,var(--green2) 100%);box-shadow:0 6px 16px rgba(15,79,12,.22)}
+  .btn-main:disabled{opacity:.6;cursor:wait}
+  .msg{min-height:20px;margin-top:14px;font-size:14px;color:var(--red)}
+  .msg.ok{color:var(--green)}
+
+  /* ---------- PORTAL ---------- */
+  #portal{height:100%;display:grid;grid-template-columns:330px 1fr}
+  .side{background:var(--panel);border-right:1px solid var(--line);border-top:5px solid var(--green);display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px))}
+  .side .brand{text-align:center;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .side .brand img{width:220px;max-width:100%;display:block;margin:4px auto 10px}
+  .side .brand small{display:block;color:var(--muted);font-size:14px}
+  .menu{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+  .menu hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+  .mbtn{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;position:relative;color:var(--green-dark);transition:border-color .15s,background .15s}
+  .mbtn:hover{border-color:#b9d9b0;background:#fbfdfa}
+  .mbtn.active{border-color:var(--green)}
+  .mbtn.active::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:5px;border-radius:0 4px 4px 0;background:var(--green)}
+  .mbtn svg{flex:0 0 26px;width:26px;height:26px;stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mbtn b{display:block;font-size:15.5px;letter-spacing:1px;line-height:1.25}
+  .mbtn span{display:block;color:var(--muted);font-size:13.5px;margin-top:3px;letter-spacing:.2px}
+  .mbtn.mhome b{color:var(--green)}
+  .mbtn .tag{display:inline-block;margin-top:0;color:var(--green)}
+  .mbtn.soon{cursor:default;opacity:.62}
+  .mbtn.soon:hover{border-color:var(--line);background:#fff}
+  .tag{display:inline-block;margin-left:6px;font-size:10px;letter-spacing:.8px;background:#eef6ea;color:var(--green);border-radius:999px;padding:2px 7px;vertical-align:2px}
+  .user-box{margin-top:auto;padding-top:18px}
+  .user-card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+  .user-card b{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.6px}
+  .user-card span{font-size:12px;color:var(--muted);letter-spacing:.6px}
+  .user-actions{display:flex;gap:8px;margin-top:10px}
+  .btn-light{flex:1;height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--green-dark);font-weight:600;font-size:13px;cursor:pointer}
+  .btn-light:hover{border-color:var(--green)}
+  .main{position:relative;min-width:0;min-height:0;background:#fff}
+  .home{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+  .home img{width:240px;max-width:60vw}
+  .home h2{margin:26px 0 10px;color:var(--green-dark);font-size:32px;letter-spacing:-.4px}
+  .home p{margin:0;color:var(--muted);font-size:17px}
+  #frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+  .topbar{display:none}
+
+  /* ---------- USUÁRIOS ---------- */
+  .page{height:100%;overflow-y:auto;background:var(--bg);padding:28px}
+  .page h2{margin:0 0 4px;color:var(--green-dark);font-size:22px;letter-spacing:.3px;text-transform:uppercase}
+  .page .hint{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+  .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
+  .box h3{margin:0 0 14px;font-size:13px;letter-spacing:1.2px;color:var(--green-dark);text-transform:uppercase}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .grid .fld{margin:0}
+  .grid select,.grid input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 12px;font-size:15px}
+  .pchk{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:4px}
+  .pchk input,.grid .chk input{width:18px!important;height:18px!important;padding:0;accent-color:var(--green)}
+  .pchk label{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--text);letter-spacing:0;font-weight:500;margin:0}
+  .row-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+  .btn-sm{height:42px;padding:0 20px;border-radius:999px;border:0;color:#fff;font-weight:700;cursor:pointer;background:linear-gradient(90deg,var(--green-dark),var(--green))}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-size:11.5px;letter-spacing:1px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:10px;border-bottom:1px solid #f0efe9;white-space:nowrap}
+  tr.click{cursor:pointer}
+  tr.click:hover td{background:#f7fbf5}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.6px}
+  .b-master{background:#0F4F0C;color:#fff}.b-editor{background:#e4f3de;color:#1D7E12}.b-leitura{background:#eef0ee;color:#5c665f}
+  .b-off{background:#fbe9e7;color:#c0392b}
+
+  /* ---------- MODAL ---------- */
+  .modal{position:fixed;inset:0;background:rgba(18,24,21,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .modal .login-card{max-width:400px;text-align:left}
+  .modal h1{font-size:21px;margin-bottom:18px;text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#121815;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw}
+  .toast.err{background:var(--red)}
+  .loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:40;color:var(--muted);font-size:15px}
+
+  /* ---------- CELULAR (iPhone) ---------- */
+  @media (max-width:900px){
+    #portal{display:block;height:100%}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:fixed;top:0;left:0;right:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);border-top:4px solid var(--green);padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;height:calc(60px + env(safe-area-inset-top,0px))}
+    .topbar img{height:30px}
+    .topbar button{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--green-dark);font-weight:700;padding:0 14px;cursor:pointer}
+    .side{position:fixed;top:calc(60px + env(safe-area-inset-top,0px));left:0;right:0;bottom:0;z-index:29;border-right:0;border-top:0;transform:translateY(-110%);transition:transform .22s ease;padding-top:14px}
+    .side.open{transform:none}
+    .side .brand{display:none}
+    .menu{margin-top:0}
+    .main{position:fixed;top:calc(60px + env(safe-area-inset-top,0px));left:0;right:0;bottom:0}
+    .home h2{font-size:25px}
+    .page{padding:18px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+  }
+  @media print{ .side,.topbar{display:none!important} #portal{display:block} }
+</style>
+</head>
+<body>
+
+<div id="loading" class="loading">Carregando…</div>
+
+<!-- ================= LOGIN ================= -->
+<section id="login" hidden>
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <img class="ico" src="icone-cavaco-forte.png" alt="Cavaco Forte">
+    <h1>Acesso restrito</h1>
+    <p class="sub">Painéis de acompanhamento<br>Entre com o usuário e a senha fornecidos pela Cavaco Forte.</p>
+    <div class="fld"><label for="lgUser">USUÁRIO</label><input id="lgUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+    <div class="fld"><label for="lgPass">SENHA</label><input id="lgPass" name="password" type="password" autocomplete="current-password" required></div>
+    <label class="chk"><input id="lgKeep" type="checkbox" checked> Memorizar usuário e senha</label>
+    <button class="btn-main" id="lgBtn" type="submit">Entrar</button>
+    <div class="msg" id="lgMsg"></div>
+  </form>
+</section>
+
+<!-- ================= PORTAL ================= -->
+<div id="portal" hidden>
+  <div class="topbar">
+    <img src="logo-cavaco-forte.png" alt="Cavaco Forte">
+    <button id="menuBtn" type="button" aria-expanded="false">☰ Menu</button>
+  </div>
+  <aside class="side" id="side">
+    <div class="brand">
+      <img src="logo-cavaco-forte.png" alt="Cavaco Forte">
+      <small>Painéis de acompanhamento</small>
+    </div>
+    <nav class="menu" id="menu"></nav>
+    <div class="user-box">
+      <div class="user-card">
+        <b id="uNome"></b><span id="uPerfil"></span>
+        <div class="user-actions">
+          <button class="btn-light" id="pwdBtn" type="button">Trocar senha</button>
+          <button class="btn-light" id="outBtn" type="button">Sair</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    <div class="home" id="home">
+      <img src="icone-cavaco-forte.png" alt="">
+      <h2>Painéis Cavaco Forte</h2>
+      <p>Escolha uma opção no menu para abrir o painel.</p>
+    </div>
+    <iframe id="frame" title="Painel" hidden></iframe>
+    <div class="page" id="usersPage" hidden></div>
+  </main>
+</div>
+
+<!-- ================= TROCAR SENHA ================= -->
+<div class="modal" id="pwdModal" hidden>
+  <form class="login-card" id="pwdForm">
+    <h1>Trocar senha</h1>
+    <div class="fld"><label for="pwOld">SENHA ATUAL</label><input id="pwOld" type="password" autocomplete="current-password" required></div>
+    <div class="fld"><label for="pwNew">NOVA SENHA</label><input id="pwNew" type="password" autocomplete="new-password" minlength="6" required></div>
+    <div class="fld"><label for="pwNew2">CONFIRMAR NOVA SENHA</label><input id="pwNew2" type="password" autocomplete="new-password" minlength="6" required></div>
+    <button class="btn-main" type="submit">Salvar nova senha</button>
+    <button class="btn-light" type="button" id="pwCancel" style="width:100%;margin-top:10px;height:42px">Cancelar</button>
+    <div class="msg" id="pwMsg"></div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const API = (window.CF_CONFIG || {}).API_URL || "";
+  const K_TOKEN = "cf_portal_token", K_USER = "cf_portal_user", K_KEEP = "cf_portal_keep";
+
+  // Painéis da Cavaco Forte. "arquivo" vazio = em breve (só o master vê).
+  const PAINEIS = [
+    { id:"entregas", titulo:"ACOMPANHAMENTO DE ENTREGAS", sub:"Realizado x meta por cliente", arquivo:"acompanhamento-entregas.html",
+      icon:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M16 8h4v4"/>' },
+    { id:"contratos", titulo:"CONTRATOS E ESTOQUE", sub:"Saldo por fazenda de origem", arquivo:"",
+      icon:'<path d="M3 21h18"/><path d="M6 21V10l6-5 6 5v11"/><path d="M10 21v-6h4v6"/>' },
+    { id:"transportadoras", titulo:"TRANSPORTADORAS", sub:"Cargas por transportadora e placa", arquivo:"",
+      icon:'<path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>' },
+    { id:"faturamento", titulo:"FATURAMENTO", sub:"Fiscal x físico · notas fiscais", arquivo:"",
+      icon:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/>' }
+  ];
+  const ICON_HOME = '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>';
+  const ICON_USERS = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14a6.5 6.5 0 0 1 3 6"/>';
+
+  let token = "", user = null, atual = "home";
+  const versoes = {};
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const store = { get:k => { try{ return localStorage.getItem(k) || sessionStorage.getItem(k); }catch(e){ return null; } },
+                  set:(k,v,keep) => { try{ (keep ? localStorage : sessionStorage).setItem(k,v); }catch(e){} },
+                  del:k => { try{ localStorage.removeItem(k); sessionStorage.removeItem(k); }catch(e){} } };
+
+  function toast(t, err){ const d = document.createElement("div"); d.className = "toast" + (err ? " err" : ""); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3800); }
+
+  async function api(acao, dados){
+    if(!API || /COLE_AQUI/.test(API)) return { ok:false, erro:"sem_api", msg:"Configure a URL do Apps Script em config.js." };
+    try{
+      const r = await fetch(API, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ acao, token }, dados || {})), redirect:"follow" });
+      const j = await r.json();
+      if(!j.ok && /^sessao_/.test(j.erro || "")) sair(j.erro === "sessao_expirada" ? "Sua sessão expirou. Entre novamente." : "Entre novamente.");
+      return j;
+    }catch(e){ return { ok:false, erro:"rede", msg:"Sem conexão com o servidor. Verifique a internet." }; }
+  }
+
+  /* ---------- LOGIN ---------- */
+  function mostrarLogin(msg){
+    $("loading").hidden = true; $("portal").hidden = true; $("login").hidden = false;
+    $("lgUser").value = store.get(K_USER) || "";
+    $("lgKeep").checked = store.get(K_KEEP) !== "0";
+    $("lgMsg").className = "msg"; $("lgMsg").textContent = msg || "";
+    setTimeout(() => ($("lgUser").value ? $("lgPass") : $("lgUser")).focus(), 50);
+  }
+  $("loginForm").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const keep = $("lgKeep").checked;
+    $("lgBtn").disabled = true; $("lgMsg").className = "msg"; $("lgMsg").textContent = "";
+    const r = await api("login", { usuario:$("lgUser").value.trim(), senha:$("lgPass").value, lembrar:keep });
+    $("lgBtn").disabled = false;
+    if(!r.ok){ $("lgMsg").textContent = r.msg || "Não foi possível entrar."; return; }
+    token = r.token; user = r.usuario;
+    store.del(K_TOKEN);
+    store.set(K_TOKEN, token, keep);
+    try{ localStorage.setItem(K_KEEP, keep ? "1" : "0"); if(keep) localStorage.setItem(K_USER, user.login); else localStorage.removeItem(K_USER); }catch(e){}
+    $("lgPass").value = "";
+    abrirPortal();
+  });
+
+  function sair(msg){
+    store.del(K_TOKEN); token = ""; user = null;
+    $("frame").src = "about:blank"; $("frame").hidden = true;
+    mostrarLogin(msg);
+  }
+  $("outBtn").addEventListener("click", () => sair(""));
+
+  /* ---------- PORTAL ---------- */
+  function abrirPortal(){
+    $("loading").hidden = true; $("login").hidden = true; $("portal").hidden = false;
+    $("uNome").textContent = user.nome || user.login;
+    $("uPerfil").textContent = user.perfil === "MASTER" ? "MASTER" : user.perfil === "EDITOR" ? "EDITOR · VÊ E LANÇA" : "SOMENTE LEITURA";
+    montarMenu();
+    const h = location.hash.replace("#", "");
+    if(h && PAINEIS.some(p => p.id === h && p.arquivo && user.paineis.includes(p.id))) abrir(h);
+    else if(h === "usuarios" && user.isMaster) abrir("usuarios");
+    else abrir("home");
+  }
+
+  function botao(id, icon, titulo, sub, extra){
+    return `<button class="mbtn ${extra || ""}" type="button" data-go="${id}"><svg viewBox="0 0 24 24">${icon}</svg><div><b>${titulo}</b>${sub ? `<span>${sub}</span>` : ""}</div></button>`;
+  }
+  function montarMenu(){
+    let h = botao("home", ICON_HOME, "INÍCIO", "", "mhome") + "<hr>";
+    PAINEIS.forEach(p => {
+      if(p.arquivo && user.paineis.includes(p.id)) h += botao(p.id, p.icon, p.titulo, p.sub);
+      else if(!p.arquivo && user.isMaster) h += botao(p.id, p.icon, p.titulo + '<span class="tag">EM BREVE</span>', p.sub, "soon");
+    });
+    if(user.isMaster) h += "<hr>" + botao("usuarios", ICON_USERS, "USUÁRIOS", "Acessos e permissões");
+    $("menu").innerHTML = h;
+  }
+  $("menu").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-go]"); if(!b || b.classList.contains("soon")) return;
+    abrir(b.dataset.go);
+  });
+
+  function abrir(id){
+    atual = id;
+    document.querySelectorAll("#menu .mbtn").forEach(b => b.classList.toggle("active", b.dataset.go === id));
+    $("home").hidden = id !== "home"; $("usersPage").hidden = id !== "usuarios";
+    const p = PAINEIS.find(x => x.id === id);
+    if(p && p.arquivo){
+      prepararPonte(p.id);
+      $("frame").hidden = false; $("frame").src = p.arquivo + "?v=" + Date.now();
+    } else { $("frame").hidden = true; $("frame").src = "about:blank"; }
+    if(id === "usuarios") telaUsuarios();
+    history.replaceState(null, "", id === "home" ? location.pathname : "#" + id);
+    fecharMenu();
+  }
+
+  // Ponte lida pelos painéis (window.parent.RENOVA_SOP): usuário, permissões, carregar e salvar na base online.
+  function prepararPonte(painel){
+    const ponte = {
+      user: user.nome || user.login, login: user.login, isMaster: !!user.isMaster, canEdit: !!user.canEdit, painel,
+      load: async () => {
+        const r = await api("carregar", { painel });
+        if(r.ok){ versoes[painel] = r.versao || 0; return { ok:true, data:r.data || null }; }
+        return { ok:false, erro:r.erro || "erro" };
+      },
+      save: async data => {
+        const r = await api("salvar", { painel, data, versao: versoes[painel] || 0 });
+        if(r.ok){ versoes[painel] = r.versao; return { ok:true }; }
+        if(r.erro === "versao_antiga"){ versoes[painel] = r.versao || 0; return { ok:false, erro:"versao_antiga", data:r.data }; }
+        return { ok:false, erro:r.erro || "erro", msg:r.msg };
+      }
+    };
+    window.RENOVA_SOP = ponte; window.CAVACO_SOP = ponte;
+  }
+
+  /* ---------- MENU NO CELULAR ---------- */
+  function fecharMenu(){ $("side").classList.remove("open"); $("menuBtn").setAttribute("aria-expanded","false"); $("menuBtn").textContent = "☰ Menu"; }
+  $("menuBtn").addEventListener("click", () => {
+    const open = !$("side").classList.contains("open");
+    $("side").classList.toggle("open", open); $("menuBtn").setAttribute("aria-expanded", String(open));
+    $("menuBtn").textContent = open ? "✕ Fechar" : "☰ Menu";
+  });
+
+  /* ---------- TROCAR SENHA ---------- */
+  $("pwdBtn").addEventListener("click", () => { $("pwdForm").reset(); $("pwMsg").textContent = ""; $("pwdModal").hidden = false; $("pwOld").focus(); });
+  $("pwCancel").addEventListener("click", () => { $("pwdModal").hidden = true; });
+  $("pwdForm").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    if($("pwNew").value !== $("pwNew2").value){ $("pwMsg").textContent = "A confirmação não confere com a nova senha."; return; }
+    const keep = store.get(K_KEEP) !== "0";
+    const r = await api("trocarSenha", { atual:$("pwOld").value, nova:$("pwNew").value, lembrar:keep });
+    if(!r.ok){ $("pwMsg").textContent = r.msg || "Não foi possível trocar a senha."; return; }
+    token = r.token; store.del(K_TOKEN); store.set(K_TOKEN, token, keep);
+    $("pwdModal").hidden = true; toast("Senha alterada.");
+  });
+
+  /* ---------- USUÁRIOS (master) ---------- */
+  let usuariosCache = [];
+  async function telaUsuarios(){
+    const pg = $("usersPage");
+    pg.innerHTML = `<h2>Usuários</h2><p class="hint">Carregando…</p>`;
+    const r = await api("usuariosListar");
+    if(!r.ok){ pg.innerHTML = `<h2>Usuários</h2><p class="hint">${esc(r.msg || "Não foi possível carregar os usuários.")}</p>`; return; }
+    usuariosCache = r.usuarios; desenharUsuarios(null);
+  }
+  function desenharUsuarios(sel){
+    const u = sel || { login:"", nome:"", perfil:"LEITURA", paineis:"entregas", ativo:true };
+    const novo = !sel;
+    const pSel = String(u.paineis || "");
+    const ativos = PAINEIS.filter(p => p.arquivo);
+    const linhas = usuariosCache.map(x => `<tr class="click" data-u="${esc(x.login)}"><td><b>${esc(x.login)}</b></td><td>${esc(x.nome)}</td>
+      <td><span class="badge b-${x.perfil.toLowerCase()}">${esc(x.perfil)}</span></td>
+      <td>${x.perfil === "MASTER" || x.paineis === "*" ? "TODOS" : esc(String(x.paineis || "-").toUpperCase().replace(/,/g, ", "))}</td>
+      <td>${x.ativo ? "ATIVO" : '<span class="badge b-off">INATIVO</span>'}</td><td>${esc(x.ultimo || "-")}</td></tr>`).join("");
+    $("usersPage").innerHTML = `
+      <h2>Usuários</h2><p class="hint">Toque em um usuário para editar. Senhas ficam guardadas só como código (hash) na planilha.</p>
+      <div class="box"><h3>${novo ? "Novo usuário" : "Editar " + esc(u.login)}</h3>
+        <div class="grid">
+          <div class="fld"><label>LOGIN</label><input id="fuLogin" value="${esc(u.login)}" ${novo ? "" : "readonly"} autocapitalize="none" spellcheck="false" placeholder="ex.: joao.silva"></div>
+          <div class="fld"><label>NOME</label><input id="fuNome" value="${esc(u.nome)}" placeholder="Nome para exibir"></div>
+          <div class="fld"><label>PERFIL</label><select id="fuPerfil">
+            ${["LEITURA","EDITOR","MASTER"].map(p => `<option value="${p}" ${u.perfil === p ? "selected" : ""}>${p === "LEITURA" ? "LEITURA · só vê" : p === "EDITOR" ? "EDITOR · vê e lança" : "MASTER · tudo"}</option>`).join("")}</select></div>
+          <div class="fld"><label>${novo ? "SENHA" : "NOVA SENHA (opcional)"}</label><input id="fuSenha" type="text" autocomplete="off" placeholder="${novo ? "mínimo 6 caracteres" : "deixe em branco para manter"}"></div>
+        </div>
+        <div class="fld" style="margin-top:14px"><label>PAINÉIS LIBERADOS</label><div class="pchk">
+          ${ativos.map(p => `<label><input type="checkbox" class="fuP" value="${p.id}" ${pSel === "*" || pSel.split(",").includes(p.id) ? "checked" : ""}> ${p.titulo}</label>`).join("")}</div></div>
+        <label class="chk" style="margin:10px 0 0"><input id="fuAtivo" type="checkbox" ${u.ativo ? "checked" : ""}> Acesso ativo</label>
+        <div class="row-actions"><button class="btn-sm" id="fuSalvar" type="button">Salvar usuário</button>
+          ${novo ? "" : `<button class="btn-light" style="flex:0 0 auto;padding:0 18px;height:42px" id="fuNovo" type="button">+ Novo usuário</button>`}</div>
+      </div>
+      <div class="box"><h3>Cadastrados</h3><div class="tbl-wrap"><table><thead><tr><th>LOGIN</th><th>NOME</th><th>PERFIL</th><th>PAINÉIS</th><th>SITUAÇÃO</th><th>ÚLTIMO ACESSO</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+    $("fuSalvar").onclick = salvarUsuario;
+    if($("fuNovo")) $("fuNovo").onclick = () => desenharUsuarios(null);
+    document.querySelectorAll("#usersPage tr[data-u]").forEach(tr => tr.onclick = () => { desenharUsuarios(usuariosCache.find(x => x.login === tr.dataset.u)); $("usersPage").scrollTop = 0; });
+  }
+  async function salvarUsuario(){
+    const perfil = $("fuPerfil").value;
+    const paineis = perfil === "MASTER" ? "*" : [...document.querySelectorAll(".fuP:checked")].map(i => i.value);
+    const dados = { login:$("fuLogin").value.trim().toLowerCase(), nome:$("fuNome").value.trim(), perfil, paineis, ativo:$("fuAtivo").checked, senha:$("fuSenha").value };
+    $("fuSalvar").disabled = true;
+    const r = await api("usuariosSalvar", { usuario:dados });
+    if($("fuSalvar")) $("fuSalvar").disabled = false;
+    if(!r.ok){ toast(r.msg || "Não foi possível salvar.", true); return; }
+    usuariosCache = r.usuarios; toast("Usuário salvo."); desenharUsuarios(usuariosCache.find(x => x.login === dados.login));
+  }
+
+  /* ---------- INÍCIO ---------- */
+  (async () => {
+    token = store.get(K_TOKEN) || "";
+    if(!token){ mostrarLogin(""); return; }
+    const r = await api("sessao");
+    if(r.ok){ user = r.usuario; abrirPortal(); }
+    else if(!/^sessao_/.test(r.erro || "")) mostrarLogin(r.msg || "");
+  })();
+})();
+</script>
+</body>
+</html>
