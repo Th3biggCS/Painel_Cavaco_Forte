@@ -365,7 +365,7 @@
         <div class="table-wrap"><table class="meta-table"><thead><tr><th>Estado</th><th>Produto</th><th>Cliente</th><th class="n">Meta (m³)</th></tr></thead><tbody id="metaBody"></tbody></table></div>
         <div class="config-actions" style="margin-top:12px"><button id="saveMetasBtn" type="button">Salvar metas do mês</button></div>
       </div>
-      <div class="config-card">
+      <div class="config-card master-only" hidden>
         <h4>Bases em Excel · uma por produto</h4>
         <p>Cada produto tem a sua base separada, no mesmo modelo de antes: aba <b>Metas</b> e uma aba por mês (AAAA-MM) com data, volume de cada cliente, geral, cargas e observações. A primeira aba (<b>Produto</b>) diz de qual base é o arquivo, e o painel não deixa importar a base de um produto no lugar de outro.</p>
         <div class="config-grid">
@@ -1686,6 +1686,7 @@
 
     (async () => {
       document.querySelectorAll(".edit-only").forEach(el => el.hidden = !CAN_EDIT);
+      document.querySelectorAll(".master-only").forEach(el => el.hidden = !(BR && BR.isMaster)); // só o master vê
       document.getElementById("whoName").textContent = BR ? (BR.user || "") : "";
       const pill = document.getElementById("whoPill");
       if(!BR){ pill.className = "pill local"; pill.textContent = PORTAL_ONLY ? "Fora do portal" : "Modo local"; }
