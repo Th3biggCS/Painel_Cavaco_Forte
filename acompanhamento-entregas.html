@@ -873,16 +873,22 @@
     }
 
     function setDashboard(){
-      const vd = currentViewDef(); if(!vd) return;
-      const months = monthsWithData(vd.ids);
+      let vd = currentViewDef(); if(!vd) return;
+      const allViews = viewsFor(sel.uf, sel.prod);
+      const allIds = [...new Set(allViews.flatMap(v => v.ids))];
+      const months = monthsWithData(allIds);
       const cur = currentBrowserMonthKey();
       if(!months.includes(cur)) months.unshift(cur);
       months.sort().reverse();
-      if(!sel.month || !months.includes(sel.month)) sel.month = monthsWithData(vd.ids)[0] || cur;
+      if(!sel.month || !months.includes(sel.month)) sel.month = monthsWithData(allIds)[0] || cur;
+      // só aparecem os clientes com entrega (ou meta) lançada no mês escolhido
+      const temNoMes = id => Object.keys(store.series[id]?.[sel.month] || {}).length > 0 || Number(store.metas[id]?.[sel.month] || 0) > 0 || !!(GDAY && GDAY[id] && Object.keys(GDAY[id]).some(d => d.startsWith(sel.month)));
+      const views = allViews.filter(v => v.joint ? v.ids.every(temNoMes) : v.ids.some(temNoMes));
+      if(views.length && !views.some(v => v.key === vd.key)){ sel.view = views[0].key; vd = currentViewDef(); }
+      if(!views.length) views.push(vd);
       saveSel();
       const ms = document.getElementById("monthSelect");
       ms.innerHTML = months.map(k => `<option value="${k}"${k === sel.month ? " selected" : ""}>${monthKeyLabel(k)}</option>`).join("");
-      const views = viewsFor(sel.uf, sel.prod);
       document.getElementById("clientChips").innerHTML = views.map(v => `<button type="button" role="tab" class="chip${v.joint ? " joint" : ""}${v.key === vd.key ? " active" : ""}" aria-selected="${v.key === vd.key}" data-view="${v.key}">${escapeHtml(v.chip)}</button>`).join("");
       document.querySelectorAll("#clientChips .chip").forEach(b => b.addEventListener("click", () => { sel.view = b.dataset.view; saveSel(); setDashboard(); }));
 
