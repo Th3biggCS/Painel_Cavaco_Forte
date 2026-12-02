@@ -350,7 +350,7 @@
     <section id="configView" class="config-panel" hidden>
       <div class="config-card">
         <h4>Atualização diária · bases das fazendas e operações</h4>
-        <p>Todo dia, até as <b>10h30</b>, selecione <b>todos os arquivos Excel padrão</b> de uma vez (Faz. Cascavel, Girassol, Lacan, N. Sra. Aparecida, Operação Dari…) e clique em atualizar. Cada base substitui só os dados dela. Entram as cargas com STATUS <b>Finalizado</b>, somadas por <b>CLIENTE</b> e <b>PRODUTO</b> na <b>DATA NF</b> (ou na DT. ENTREGA, quando existir), com o volume de <b>VOL. ENTREGUE (m³)</b>. Clientes e produtos novos entram no painel sozinhos.</p>
+        <p>Todo dia, até as <b>10h30</b>, selecione <b>todos os arquivos Excel padrão</b> de uma vez (Faz. Cascavel, Girassol, Lacan, N. Sra. Aparecida, Operação Dari…) e clique em atualizar. Cada base substitui só os dados dela. Entram as cargas com STATUS <b>Finalizado</b>, somadas por <b>CLIENTE</b> e <b>PRODUTO</b> na <b>DATA NF</b> (data da nota fiscal), com o volume de <b>VOL. ENTREGUE (m³)</b>. Clientes e produtos novos entram no painel sozinhos.</p>
         <div class="config-actions">
           <input id="lancFile" class="file-input" type="file" accept=".xlsx,.xls,.csv" multiple style="flex:1;min-width:220px">
           <button id="lancBtn" type="button">Atualizar painel com as bases</button>
@@ -694,7 +694,7 @@
       GBUSY = fetch(CARGAS_URL + "&_=" + Date.now(), { cache:"no-store" }).then(r => { if(!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(t => {
         const A = gParseCSV(t), hi = A.findIndex(r => r.some(c => gNorm(c) === "DATA NF") && r.some(c => gNorm(c) === "STATUS"));
         if(hi < 0) throw new Error("cabeçalho");
-        const H = A[hi].map(gNorm), f = p => H.findIndex(p), iD = f(h => h === "DT ENTREGA"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE");
+        const H = A[hi].map(gNorm), f = p => H.findIndex(p), iD = f(h => h === "DATA NF"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE");
         const out = {};
         A.slice(hi+1).forEach(r => { if(gNorm(r[iS]) !== "FINALIZADO") return; const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(r[iD]||"").trim()); const v = gNum(r[iV]); if(!m || v == null) return;
           const d = `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`; Object.entries(GOOGLE_SERIES).forEach(([id, rx]) => { if(!rx.test(gNorm(r[iC]))) return; const x = ((out[id] ||= {})[d] ||= { v:0, c:0 }); x.v += v; x.c++; }); });
@@ -1554,7 +1554,8 @@
       const hi = aoa.findIndex(r => r.some(c => gNorm(c) === "DATA NF") && r.some(c => gNorm(c) === "STATUS"));
       if(hi < 0) return null;
       const H = aoa[hi].map(gNorm), f = p => H.findIndex(p);
-      const iD0 = f(h => h === "DT ENTREGA"), iD = iD0 >= 0 ? iD0 : f(h => h === "DATA NF"), iCd = f(h => h === "CDD OPE"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE"), iP = f(h => h === "PRODUTO");
+      const iD0 = -1, iD = f(h => h === "DATA NF"), // sempre a data da nota fiscal
+       iCd = f(h => h === "CDD OPE"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE"), iP = f(h => h === "PRODUTO");
       if(iD < 0 || iV < 0 || iS < 0 || iC < 0) return null;
       const d_ = {}, cat = {}, cids = new Set(); let fin = 0, outros = 0, semData = 0, vol = 0;
       aoa.slice(hi+1).forEach(r => {
