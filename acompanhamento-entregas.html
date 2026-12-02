@@ -350,7 +350,7 @@
     <section id="configView" class="config-panel" hidden>
       <div class="config-card">
         <h4>Atualização diária · bases das fazendas e operações</h4>
-        <p>Todo dia, até as <b>10h30</b>, selecione <b>todos os arquivos Excel padrão</b> de uma vez (Faz. Cascavel, Girassol, Lacan, N. Sra. Aparecida, Operação Dari…) e clique em atualizar. Cada base substitui só os dados dela. Entram as cargas com STATUS <b>Finalizado</b>, somadas por <b>CLIENTE</b> e <b>PRODUTO</b> na <b>DATA NF</b> (data da nota fiscal), com o volume de <b>VOL. ENTREGUE (m³)</b>. Clientes e produtos novos entram no painel sozinhos.</p>
+        <p>Todo dia, até as <b>10h30</b>, selecione <b>todos os arquivos Excel padrão</b> de uma vez (Faz. Cascavel, Girassol, Lacan, N. Sra. Aparecida, Operação Dari…) e clique em atualizar. Cada base substitui só os dados dela. Por <b>CLIENTE</b> e <b>PRODUTO</b>: os <b>caminhões carregados</b> contam na <b>DATA NF</b> (status Finalizado ou Pendente) e os <b>m³ descarregados</b> (VOL. ENTREGUE, só Finalizado) contam na <b>DT. ENTREGA</b>; se a planilha não tiver essa coluna, usa a DATA NF. Clientes e produtos novos entram no painel sozinhos.</p>
         <div class="config-actions">
           <input id="lancFile" class="file-input" type="file" accept=".xlsx,.xls,.csv" multiple style="flex:1;min-width:220px">
           <button id="lancBtn" type="button">Atualizar painel com as bases</button>
@@ -1554,23 +1554,29 @@
       const hi = aoa.findIndex(r => r.some(c => gNorm(c) === "DATA NF") && r.some(c => gNorm(c) === "STATUS"));
       if(hi < 0) return null;
       const H = aoa[hi].map(gNorm), f = p => H.findIndex(p);
-      const iD0 = -1, iD = f(h => h === "DATA NF"), // sempre a data da nota fiscal
-       iCd = f(h => h === "CDD OPE"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE"), iP = f(h => h === "PRODUTO");
+      // caminhões carregados = DATA NF · m³ descarregado no cliente = DT. ENTREGA (se a coluna não existir, usa a DATA NF)
+      const iE = f(h => h === "DT ENTREGA"), iD = f(h => h === "DATA NF"), iCd = f(h => h === "CDD OPE"), iV = f(h => h.startsWith("VOL ENTREGUE")), iS = f(h => h === "STATUS"), iC = f(h => h === "CLIENTE"), iP = f(h => h === "PRODUTO");
       if(iD < 0 || iV < 0 || iS < 0 || iC < 0) return null;
-      const d_ = {}, cat = {}, cids = new Set(); let fin = 0, outros = 0, semData = 0, vol = 0;
+      const d_ = {}, cat = {}, cids = new Set(); let fin = 0, outros = 0, semData = 0, vol = 0, car = 0;
       aoa.slice(hi+1).forEach(r => {
         if(!r || r.every(x => String(x ?? "").trim() === "")) return;
-        const st = gNorm(r[iS]);
-        if(st !== "FINALIZADO"){ if(String(r[iC] ?? "").trim() || excelDate(r[iD])) outros++; return; }
-        const d = excelDate(r[iD]); const v = typeof r[iV] === "number" ? r[iV] : gNum(r[iV]);
-        if(!d || v == null || !String(r[iC] ?? "").trim()){ semData++; return; }
+        const st = gNorm(r[iS]), cli = String(r[iC] ?? "").trim();
+        if(st !== "FINALIZADO" && st !== "PENDENTE") return;
+        const dNF = excelDate(r[iD]);
+        if(!dNF || !cli){ if(st === "FINALIZADO") semData++; return; }
         const id = registrarSerie(iP >= 0 ? r[iP] : "", r[iC]);
         cat[id] = { p:SERIES[id].produto, c:SERIES[id].cliente };
         if(iCd >= 0 && String(r[iCd] ?? "").trim()) cids.add(nomeLimpo(r[iCd]));
-        const x = ((d_[id] ||= {})[d] ||= { v:0, c:0 }); x.v += v; x.c++; fin++; vol += v;
+        const dd = (d_[id] ||= {});
+        (dd[dNF] ||= { v:0, c:0 }).c++; car++;
+        if(st !== "FINALIZADO"){ outros++; return; }
+        const v = typeof r[iV] === "number" ? r[iV] : gNum(r[iV]);
+        if(v == null){ semData++; return; }
+        const dE = (iE >= 0 && excelDate(r[iE])) || dNF;
+        (dd[dE] ||= { v:0, c:0 }).v += v; fin++; vol += v;
       });
       Object.values(d_).forEach(o => Object.values(o).forEach(x => x.v = Math.round(x.v*1000)/1000));
-      return { d:d_, cat, cidade: cids.size === 1 ? [...cids][0] : "", fin, outros, semData, vol, porData: iD0 >= 0 ? "DT. ENTREGA" : "DATA NF" };
+      return { d:d_, cat, cidade: cids.size === 1 ? [...cids][0] : "", fin, outros, semData, vol, car, porData: iE >= 0 ? "DT. ENTREGA" : "DATA NF" };
     }
     function lerArquivo(file){ return new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsArrayBuffer(file); }); }
     async function importLancamentos(){
@@ -1619,8 +1625,8 @@
       }, `${lista.length} base(s) atualizada(s): ${total} carga(s) finalizada(s).`);
       if(!ok) return;
       const fmt = n => n.toLocaleString("pt-BR", { minimumFractionDigits:2, maximumFractionDigits:2 });
-      box.innerHTML = `<b>${lista.length} base(s) atualizada(s)</b> · ${total} carga(s) finalizada(s) · ${fmt(lista.reduce((a, b) => a + b.vol, 0))} m³<br>` +
-        lista.map(b => `${escapeHtml(b.nome)}: ${b.fin} carga(s), ${fmt(b.vol)} m³` + (b.outros ? ` · ${b.outros} pendente(s) ignorada(s)` : "") + (b.semData ? ` · ${b.semData} finalizada(s) sem data, cliente ou volume` : "")).join("<br>") +
+      box.innerHTML = `<b>${lista.length} base(s) atualizada(s)</b> · ${lista.reduce((a, b) => a + b.car, 0)} caminhão(ões) carregado(s) · ${total} carga(s) finalizada(s) · ${fmt(lista.reduce((a, b) => a + b.vol, 0))} m³<br>` +
+        lista.map(b => `${escapeHtml(b.nome)}: ${b.fin} carga(s), ${fmt(b.vol)} m³` + (b.outros ? ` · ${b.outros} pendente(s) contada(s) só como caminhão carregado` : "") + (b.semData ? ` · ${b.semData} finalizada(s) sem data, cliente ou volume` : "")).join("<br>") +
         (repetidas.length ? `<br>Arquivo repetido (usei o último): ${repetidas.map(escapeHtml).join(", ")}` : "") +
         (falhas.length ? `<br><span style="color:var(--red)">Não reconhecidos: ${falhas.map(escapeHtml).join(", ")}</span>` : "");
       document.getElementById("lancFile").value = ""; renderSettings(); renderNotice();
