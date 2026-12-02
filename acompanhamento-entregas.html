@@ -252,6 +252,7 @@
       <div id="dashEmpty" class="empty-state" hidden></div>
       <div id="dashBody">
       <div class="status-banner" id="statusBanner"></div>
+      <div class="notice info" id="pendInfo" hidden style="margin:0 0 14px;font-size:14px"></div>
       <div class="orig-bar" id="mhOrig" hidden></div>
       <section class="metric-header" id="metricHeader">
         <div class="metric-title">
@@ -545,20 +546,21 @@
         out.pac = String(s.pac || "");
         Object.entries(s.series || {}).forEach(([id, months]) => { if(!SERIES[id] || !months) return; Object.entries(months).forEach(([mk, days]) => {
           if(!/^\d{4}-\d{2}$/.test(mk) || !days) return;
-          Object.entries(days).forEach(([d, r]) => { if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || !r) return; setDay(out, id, d, Number(r.v)||0, numOrNull(r.c), String(r.o||"").trim()); });
+          Object.entries(days).forEach(([d, r]) => { if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || !r) return; setDay(out, id, d, Number(r.v)||0, numOrNull(r.c), String(r.o||"").trim(), Number(r.p)||0); });
         }); });
         Object.entries(s.imp || {}).forEach(([k, b]) => { if(!b || typeof b !== "object") return; const d = {};
-          Object.entries(b.d || {}).forEach(([id, days]) => { if(!SERIES[id] || !days) return; Object.entries(days).forEach(([dt, x]) => { if(/^\d{4}-\d{2}-\d{2}$/.test(dt) && x) (d[id] ||= {})[dt] = { v:Number(x.v)||0, c:Number(x.c)||0 }; }); });
+          Object.entries(b.d || {}).forEach(([id, days]) => { if(!SERIES[id] || !days) return; Object.entries(days).forEach(([dt, x]) => { if(/^\d{4}-\d{2}-\d{2}$/.test(dt) && x) (d[id] ||= {})[dt] = { v:Number(x.v)||0, c:Number(x.c)||0, p:Number(x.p)||0 }; }); });
           out.imp[k] = { nome:String(b.nome||k), cidade:String(b.cidade||""), arquivo:String(b.arquivo||""), em:String(b.em||""), ts:String(b.ts||""), d };
         });
         Object.entries(s.metas || {}).forEach(([id, m]) => { if(!SERIES[id] || !m) return; Object.entries(m).forEach(([mk, v]) => { const n = Number(v)||0; if(n > 0 && /^\d{4}-\d{2}$/.test(mk)) (out.metas[id] ||= {})[mk] = n; }); });
       }
       return out;
     }
-    function setDay(st, id, date, v, c, o){
+    function setDay(st, id, date, v, c, o, p){
       const mk = date.slice(0,7);
       if(!(v > 0) && c === null && !o){ if(st.series[id]?.[mk]){ delete st.series[id][mk][date]; if(!Object.keys(st.series[id][mk]).length) delete st.series[id][mk]; } return; }
-      ((st.series[id] ||= {})[mk] ||= {})[date] = { v: Math.round(v*1000)/1000, c, o };
+      const reg = { v: Math.round(v*1000)/1000, c, o }; if(p > 0) reg.p = p;
+      ((st.series[id] ||= {})[mk] ||= {})[date] = reg;
     }
     function getDay(id, date){ return store.series[id]?.[date.slice(0,7)]?.[date] || null; }
     function metaOf(id, mk){ return Number(store.metas[id]?.[mk] || 0); }
@@ -714,11 +716,11 @@
     function monthRows(ids, key){
       const n = daysInMonthForKey(key), out = [];
       for(let i=1;i<=n;i++){
-        const date = `${key}-${pad2(i)}`; let v = 0, c = null; const obs = [];
+        const date = `${key}-${pad2(i)}`; let v = 0, c = null, p = 0; const obs = [];
         ids.forEach(id => { const r = getDay(id, date), g = googleDay(id, date);
           if(g){ v += g.v; c = (c||0) + g.c; if(r && r.o) obs.push(ids.length > 1 ? `${SERIES[id].cliente.replace("FS ","")}: ${r.o}` : r.o); return; }   // dia que está na planilha: vale a planilha
-          if(!r) return; v += Number(r.v)||0; const rc = (r.c !== null && r.c !== undefined) ? r.c : googleCargas(id, date, Number(r.v)||0); if(rc !== null && rc !== undefined) c = (c||0) + rc; if(r.o) obs.push(ids.length > 1 ? `${SERIES[id].cliente.replace("FS ","")}: ${r.o}` : r.o); });
-        out.push({ data:date, v, c, o:obs.join(" | ") });
+          if(!r) return; v += Number(r.v)||0; p += Number(r.p)||0; const rc = (r.c !== null && r.c !== undefined) ? r.c : googleCargas(id, date, Number(r.v)||0); if(rc !== null && rc !== undefined) c = (c||0) + rc; if(r.o) obs.push(ids.length > 1 ? `${SERIES[id].cliente.replace("FS ","")}: ${r.o}` : r.o); });
+        out.push({ data:date, v, c, p, o:obs.join(" | ") });
       }
       return out;
     }
@@ -742,7 +744,9 @@
       for(let i=0;i<elapsedDays;i++){ if(cargas[i] > 0){ cargasInf += cargas[i]; volComCarga += daily[i]; } }
       const mediaCarga = cargasInf > 0 ? volComCarga / cargasInf : 0;
       const loadRef = mediaCarga || DEFAULT_LOAD;
-      const cargasMes = daily.slice(0, elapsedDays).reduce((s,v,i)=> s + (cargas[i] !== null ? cargas[i] : (v > 0 ? Math.round(v/loadRef) : 0)), 0);
+      const cargasMes = daily.reduce((s,v,i)=> s + (cargas[i] !== null ? cargas[i] : (v > 0 ? Math.round(v/loadRef) : 0)), 0); // caminhões carregados (DATA NF) no mês todo
+      const pendMes = data.reduce((s,r) => s + (r.p || 0), 0);
+      const pendDias = data.filter(r => r.p > 0).map(r => r.data);
       const cargasEstimadas = daily.slice(0, elapsedDays).some((v,i)=> v > 0 && cargas[i] === null);
       const sopCargas = dailyMeta > 0 ? Math.ceil(dailyMeta / loadRef) : 0;
       const soeCargas = soe > 0 ? Math.ceil(soe / loadRef) : 0;
@@ -761,7 +765,7 @@
         return { label:s.cliente, acc:acc2, d1:d1v };
       }) : null;
       const sv = SERIES[vd.ids[0]];
-      return { unit:vd.key, label:vd.label, produto:sv.produto, estado:sv.estado, sigla:sv.sigla, fs:vd.fs, logo:vd.logo || '', origem:origemDe(vd.key, activeMonthKey), meta, dailyMeta, daily, cargas, acc, planAcc, realizado, plano, gap, remainingDays, soe, fcst, lastDate, untilIndex, d1, d1Cargas, media, mediaCarga, loadRef, cargasMes, cargasEstimadas, sopCargas, soeCargas, obs, diasEntrega, bestIdx, parts, elapsedDays };
+      return { unit:vd.key, label:vd.label, produto:sv.produto, estado:sv.estado, sigla:sv.sigla, fs:vd.fs, logo:vd.logo || '', origem:origemDe(vd.key, activeMonthKey), meta, dailyMeta, daily, cargas, acc, planAcc, realizado, plano, gap, remainingDays, soe, fcst, lastDate, untilIndex, d1, d1Cargas, media, mediaCarga, loadRef, cargasMes, pendMes, pendDias, cargasEstimadas, sopCargas, soeCargas, obs, diasEntrega, bestIdx, parts, elapsedDays };
     }
     const DEFAULT_LOAD = 100; // m³ por carga, usado só quando ainda não há cargas informadas
 
@@ -821,7 +825,7 @@
       ["mhRealArrow","mhPlanArrow"].forEach(id => { const el = document.getElementById(id); el.className = `tri ${gapState}`; el.textContent = arrowSymbol(gapState); });
       const soeEl = document.getElementById("mhSoeArrow"); soeEl.className = `tri ${soeState}`; soeEl.textContent = arrowSymbol(soeState);
       set("kCargas", `${c.cargasEstimadas ? "~" : ""}${num(c.cargasMes)}`);
-      set("kCargasSub", c.cargasEstimadas ? "INCLUI DIAS COM CARGAS ESTIMADAS" : "CARGAS INFORMADAS");
+      set("kCargasSub", c.pendMes > 0 ? `CARREGADAS · ${num(c.pendMes)} AGUARDANDO DESCARGA` : (c.cargasEstimadas ? "INCLUI DIAS COM CARGAS ESTIMADAS" : "CAMINHÕES CARREGADOS (DATA NF)"));
       set("kMediaCarga", c.mediaCarga > 0 ? m3(c.mediaCarga, 2) : "—");
       set("kDias", `${c.diasEntrega} DE ${data.length}`);
       set("kDiasSub", c.elapsedDays ? `${data.length - c.elapsedDays} DIAS RESTANTES NO MÊS` : "SEM ENTREGAS NO MÊS");
@@ -901,7 +905,7 @@
       document.getElementById("pageSubtitle").textContent = `${sv.produto} · ${sv.estado} · ${monthKeyLabel(sel.month)}`.toUpperCase();
       renderCrumbs([["Dashboard", () => goPick()], [sv.estado, () => goPick(sel.uf)], [sv.produto, null]]);
 
-      const hasAny = c.realizado > 0 || c.meta > 0;
+      const hasAny = c.realizado > 0 || c.meta > 0 || c.cargasMes > 0;
       document.getElementById("dashEmpty").hidden = hasAny;
       document.getElementById("dashBody").hidden = !hasAny;
       document.getElementById("printBtn").hidden = !hasAny;
@@ -913,6 +917,8 @@
       const info = statusInfo(c);
       const banner = document.getElementById("statusBanner");
       banner.className = `status-banner ${info.css}`;
+      { const pi = document.getElementById("pendInfo"); pi.hidden = !(c.pendMes > 0);
+        if(c.pendMes > 0) pi.innerHTML = `🚚 <b>${num(c.pendMes)} carga${c.pendMes > 1 ? "s" : ""} carregada${c.pendMes > 1 ? "s" : ""}</b> aguardando descarga no cliente · NF de ${c.pendDias.map(d => monthLabel(d)).join(", ")}. O volume entra no realizado quando a carga for finalizada.`; }
       banner.textContent = c.meta > 0
         ? `${info.emoji} STATUS: ${info.text} | RELATÓRIO D-1 ${fullDate(c.lastDate)} | % DA META ${pct(ratio(c.realizado, c.meta))}`
         : `${info.emoji} ${info.text}${CAN_EDIT ? " — CADASTRE EM CONFIGURAÇÕES E METAS PARA LIBERAR SALDO X META, META DIÁRIA E NECESSÁRIO/DIA" : ""} | D-1 ${fullDate(c.lastDate)}`;
@@ -1568,12 +1574,12 @@
         cat[id] = { p:SERIES[id].produto, c:SERIES[id].cliente };
         if(iCd >= 0 && String(r[iCd] ?? "").trim()) cids.add(nomeLimpo(r[iCd]));
         const dd = (d_[id] ||= {});
-        (dd[dNF] ||= { v:0, c:0 }).c++; car++;
-        if(st !== "FINALIZADO"){ outros++; return; }
+        const xn = (dd[dNF] ||= { v:0, c:0, p:0 }); xn.c++; car++;
+        if(st !== "FINALIZADO"){ xn.p++; outros++; return; }
         const v = typeof r[iV] === "number" ? r[iV] : gNum(r[iV]);
         if(v == null){ semData++; return; }
         const dE = (iE >= 0 && excelDate(r[iE])) || dNF;
-        (dd[dE] ||= { v:0, c:0 }).v += v; fin++; vol += v;
+        (dd[dE] ||= { v:0, c:0, p:0 }).v += v; fin++; vol += v;
       });
       Object.values(d_).forEach(o => Object.values(o).forEach(x => x.v = Math.round(x.v*1000)/1000));
       return { d:d_, cat, cidade: cids.size === 1 ? [...cids][0] : "", fin, outros, semData, vol, car, porData: iE >= 0 ? "DT. ENTREGA" : "DATA NF" };
@@ -1615,10 +1621,10 @@
           Object.entries(b.d).forEach(([id, days]) => Object.keys(days).forEach(d => toque.add(id + "|" + d)));
           st.imp[key] = { nome:b.nome, cidade:b.cidade || "", arquivo:b.arquivo, em, ts:agora.toISOString(), d:b.d };
           toque.forEach(k => {
-            const [id, d] = k.split("|"); let v = 0, c = 0;
-            Object.values(st.imp).forEach(x => { const y = x.d?.[id]?.[d]; if(y){ v += y.v; c += y.c; } });
+            const [id, d] = k.split("|"); let v = 0, c = 0, p = 0;
+            Object.values(st.imp).forEach(x => { const y = x.d?.[id]?.[d]; if(y){ v += y.v; c += y.c; p += y.p || 0; } });
             const old = st.series[id]?.[d.slice(0,7)]?.[d];
-            setDay(st, id, d, Math.round(v*1000)/1000, c || null, (old && old.o) || "");
+            setDay(st, id, d, Math.round(v*1000)/1000, c || null, (old && old.o) || "", p);
           });
         });
         st.upd = { em:agora.toISOString(), por:BR ? (BR.user || "") : "", arquivos:files.length, bases:lista.map(b => b.nome) };
